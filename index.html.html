@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lutorcorp - Auditoria de Treinamento</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: white; overflow-x: hidden; }
+        .glass { background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.08); }
+        .gold-gradient { background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); }
+        .gold-text { color: #fbbf24; }
+        .pdf-page { background: white; color: #1e293b; padding: 40px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); }
+        @keyframes pulse-gold { 0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4); } 70% { box-shadow: 0 0 0 15px rgba(251, 191, 36, 0); } 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); } }
+        .pulse { animation: pulse-gold 2s infinite; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-6">
+
+    <!-- CABEÇALHO -->
+    <header class="w-full max-w-6xl mb-6 flex justify-between items-center text-[10px] uppercase tracking-[0.2em] text-slate-500 border-b border-slate-800 pb-3">
+        <div>ID ORG: 82 99131-3221</div>
+        <div class="font-bold gold-text tracking-[0.4em]">LUTORCORP SEGURANÇA PRIVADA.</div>
+        <div id="timer-display" class="hidden text-amber-500 font-bold italic">AUDITORIA: <span id="countdown">03:00</span></div>
+    </header>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen" class="w-full max-w-md glass p-10 rounded-[2.5rem] shadow-2xl text-center my-auto border-t border-white/10">
+        <h1 class="text-5xl font-black mb-1 tracking-tighter gold-text">LUTORCORP</h1>
+        <p class="text-slate-400 mb-8 text-[10px] uppercase tracking-[0.3em] font-semibold">Segurança Privada</p>
+        <div class="space-y-4 text-left">
+            <input id="userName" type="text" placeholder="Nome Completo" class="w-full p-4 rounded-2xl bg-slate-950 border border-slate-800 focus:border-amber-500 outline-none text-sm text-white">
+            <input id="userCPF" type="text" maxlength="14" oninput="mascaraCPF(this)" placeholder="CPF" class="w-full p-4 rounded-2xl bg-slate-950 border border-slate-800 focus:border-amber-500 outline-none text-sm text-white">
+            <input id="userPass" type="password" placeholder="Senha de Acesso" class="w-full p-4 rounded-2xl bg-slate-950 border border-slate-800 focus:border-amber-500 outline-none text-sm text-white">
+            <button onclick="login()" class="w-full gold-gradient text-slate-950 font-black p-5 rounded-2xl hover:brightness-110 active:scale-95 transition uppercase text-xs tracking-widest">Acessar Treinamento</button>
+        </div>
+    </div>
+
+    <!-- ÁREA DO AGENTE -->
+    <div id="main-platform" class="hidden w-full max-w-6xl space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-6">
+                <div class="glass p-12 rounded-[2.5rem] text-center space-y-6 border border-white/5 bg-slate-900/40">
+                    <h3 class="text-2xl font-black uppercase text-white italic">Aula: Prevenção de Perdas</h3>
+                    <p class="text-slate-400 text-sm">O checklist será liberado após 3 minutos de aula ou leitura.</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <a href="https://youtu.be" target="_blank" onclick="startCourseTimer()" class="gold-gradient text-slate-950 px-8 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition hover:scale-105">1. Assistir Vídeo</a>
+                        <button onclick="openReader()" class="bg-white text-slate-950 px-8 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest transition hover:scale-105">2. Ler Apostila Técnica</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div id="checklist-area" class="glass p-8 rounded-[2.5rem] opacity-30 pointer-events-none transition-all border-t-4 border-amber-600">
+                    <h4 class="text-xs font-black uppercase gold-text mb-6">Checklist de Conformidade</h4>
+                    <div class="space-y-3 mb-6">
+                        <label class="flex items-center gap-3 text-[10px] uppercase font-bold cursor-pointer"><input type="checkbox" class="accent-amber-500"> Confirmo a leitura do manual</label>
+                        <label class="flex items-center gap-3 text-[10px] uppercase font-bold cursor-pointer"><input type="checkbox" class="accent-amber-500"> Ciente dos protocolos internos</label>
+                    </div>
+                    <button id="btnHold" onmousedown="startHold()" onmouseup="stopHold()" ontouchstart="startHold()" ontouchend="stopHold()" class="w-full bg-slate-800 text-white p-6 rounded-2xl font-black text-[10px] uppercase tracking-widest relative overflow-hidden border border-white/5">
+                        <span class="relative z-10">Segure para Assinar</span>
+                        <div id="hold-progress" class="absolute left-0 top-0 h-full bg-emerald-600 w-0"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEITOR DE PDF INTEGRADO -->
+    <div id="pdf-reader" class="hidden w-full max-w-4xl space-y-6 animate-in fade-in duration-500">
+        <div class="flex justify-between items-center bg-slate-900 p-4 rounded-t-2xl border-b border-slate-800 sticky top-0 z-50">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-amber-500">Manual Moderno de Prevenção de Perdas</span>
+            <button onclick="closeReader()" class="bg-red-500/20 text-red-500 px-4 py-2 rounded-lg text-[10px] font-black uppercase">Fechar Leitor</button>
+        </div>
+        
+        <div class="space-y-8 overflow-y-auto max-h-[80vh] pr-2">
+            <!-- Página 1 -->
+            <div class="pdf-page">
+                <h1 class="text-3xl font-black text-center mb-4 uppercase">Manual Moderno de Prevenção de Perdas</h1>
+                <p class="text-center text-slate-500 mb-10">Apostila de treinamento para profissionais de prevenção de perdas no varejo</p>
+                <p class="leading-relaxed text-justify">A prevenção de perdas é uma área estratégica dentro do varejo moderno. Seu objetivo é reduzir prejuízos financeiros causados por furtos, erros operacionais, fraudes e desperdícios.</p>
+            </div>
+
+            <!-- Página 2 -->
+            <div class="pdf-page">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2">1. O que é Prevenção de Perdas</h2>
+                <p class="mb-4 text-sm text-justify">É o conjunto de estratégias e práticas para evitar prejuízos, monitorando comportamentos e garantindo o cumprimento de normas.</p>
+                <table class="w-full border-collapse text-xs">
+                    <thead><tr class="bg-slate-100">
+                        <th class="border p-2 text-left">Objetivo</th><th class="border p-2 text-left">Descrição</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr><td class="border p-2 font-bold">Proteção patrimonial</td><td class="border p-2">Evitar furtos e danos aos bens.</td></tr>
+                        <tr><td class="border p-2 font-bold">Controle operacional</td><td class="border p-2">Garantir que processos sejam seguidos.</td></tr>
+                        <tr><td class="border p-2 font-bold">Segurança</td><td class="border p-2">Ambiente seguro para todos.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Página 3 -->
+            <div class="pdf-page">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2">2. Tipos de Perdas no Varejo</h2>
+                <ul class="space-y-3 text-sm">
+                    <li>• <b>Furto externo:</b> Realizado por clientes ou externos.</li>
+                    <li>• <b>Furto interno:</b> Cometido por funcionários.</li>
+                    <li>• <b>Quebra operacional:</b> Erros de validade ou avarias.</li>
+                    <li>• <b>Fraudes:</b> Manipulação de sistemas ou caixa.</li>
+                    <li>• <b>Erros administrativos:</b> Falhas de inventário.</li>
+                </ul>
+            </div>
+
+            <!-- Página 7 -->
+            <div class="pdf-page">
+                <h2 class="text-xl font-bold mb-4 border-b pb-2">6. Legislação e Normas</h2>
+                <ul class="space-y-2 text-sm italic">
+                    <li>- Lei nº 7.102/1983 (Segurança Privada)</li>
+                    <li>- Código Penal (Crimes de Furto e Roubo)</li>
+                    <li>- LGPD (Uso de imagens de CFTV)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAINEL DIRETORIA -->
+    <div id="admin-panel" class="hidden w-full max-w-5xl glass p-8 rounded-[2.5rem]">
+        <div class="flex justify-between mb-6">
+            <h2 class="text-2xl font-black uppercase">Relatório de Auditoria</h2>
+            <button onclick="location.reload()" class="text-[10px] bg-slate-800 px-4 py-2 rounded">Sair</button>
+        </div>
+        <table class="w-full text-left text-xs"><tbody id="auditTableBody" class="divide-y divide-slate-800"></tbody></table>
+    </div>
+
+    <script>
+        let currentUser = {};
+        let holdTimer, holdPercent = 0, countdownTime = 180, countdownInterval;
+
+        function mascaraCPF(i) {
+            let v = i.value.replace(/\D/g, "");
+            i.value = v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+        }
+
+        function login() {
+            const name = document.getElementById('userName').value;
+            const cpf = document.getElementById('userCPF').value;
+            const pass = document.getElementById('userPass').value;
+            if (!name || cpf.length < 14) return alert("Preencha Nome e CPF.");
+            currentUser = { name: name.toUpperCase(), cpf: cpf, date: new Date().toLocaleString('pt-BR') };
+            document.getElementById('login-screen').classList.add('hidden');
+            if (pass === "ADMIN123") {
+                document.getElementById('admin-panel').classList.remove('hidden');
+                loadAuditTable();
+            } else {
+                document.getElementById('main-platform').classList.remove('hidden');
+            }
+        }
+
+        function openReader() {
+            document.getElementById('main-platform').classList.add('hidden');
+            document.getElementById('pdf-reader').classList.remove('hidden');
+            startCourseTimer();
+        }
+
+        function closeReader() {
+            document.getElementById('pdf-reader').classList.add('hidden');
+            document.getElementById('main-platform').classList.remove('hidden');
+        }
+
+        function startCourseTimer() {
+            if (countdownInterval) return;
+            document.getElementById('timer-display').classList.remove('hidden');
+            countdownInterval = setInterval(() => {
+                countdownTime--;
+                let mins = String(Math.floor(countdownTime / 60)).padStart(2, '0');
+                let secs = String(countdownTime % 60).padStart(2, '0');
+                document.getElementById('countdown').innerText = `${mins}:${secs}`;
+                if (countdownTime <= 0) {
+                    clearInterval(countdownInterval);
+                    document.getElementById('checklist-area').classList.remove('opacity-30', 'pointer-events-none');
+                    document.getElementById('checklist-area').classList.add('pulse');
+                }
+            }, 1000);
+        }
+
+        function startHold() {
+            holdTimer = setInterval(() => {
+                holdPercent += 5;
+                document.getElementById('hold-progress').style.width = holdPercent + "%";
+                if (holdPercent >= 100) { clearInterval(holdTimer); finalizeAudit(); }
+            }, 50);
+        }
+
+        function stopHold() {
+            clearInterval(holdTimer);
+            holdPercent = 0;
+            document.getElementById('hold-progress').style.width = "0%";
+        }
+
+        function finalizeAudit() {
+            const audits = JSON.parse(localStorage.getItem('lutor_audits') || '[]');
+            audits.push(currentUser);
+            localStorage.setItem('lutor_audits', JSON.stringify(audits));
+            alert("Treinamento auditado com sucesso!");
+            location.reload();
+        }
+
+        function loadAuditTable() {
+            const audits = JSON.parse(localStorage.getItem('lutor_audits') || '[]');
+            document.getElementById('auditTableBody').innerHTML = audits.map(a => `
+                <tr><td class="p-4">${a.name}</td><td class="p-4">${a.cpf}</td><td class="p-4 text-emerald-500">${a.date}</td></tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
